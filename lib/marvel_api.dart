@@ -23,9 +23,11 @@ class MarvelApi {
   List<Map<String, dynamic>> chatHistory = [];
   Timer? _timerMensagens;
 
+  // NOVO: Flag para disparar o Pop-up na tela
+  bool jarvisTriggered = false;
+
   final List<String> locaisDeRisco = ['NOVA YORK', 'LATVERIA', 'WAKANDA', 'LONDRES', 'MADRIPOOR', 'ESPAÇO PROFUNDO'];
 
-  // MODIFICADO: Banco de dados de transmissões expandido com mais opções aleatórias
   final List<String> comunicacoes = [
     'Solicitando suporte aéreo no setor 7.',
     'Alvo avistado. Iniciando perseguição tática.',
@@ -113,7 +115,6 @@ class MarvelApi {
   void _iniciarGeradorDeMensagens() {
     if (_timerMensagens != null) return;
 
-    // Mantém o loop enviando mensagens dos agentes de campo a cada 60 segundos
     _timerMensagens = Timer.periodic(const Duration(seconds: 60), (timer) {
       if (agentesMensagens.isNotEmpty) {
         agentesMensagens.shuffle();
@@ -122,7 +123,8 @@ class MarvelApi {
         chatHistory.insert(0, {
           'msg': comunicacoes.first,
           'isShield': false,
-          'nome': agentesMensagens.first.nome,
+          // NOVO: Adiciona a patente de Agente na frente do nome
+          'nome': 'AGENTE ${agentesMensagens.first.nome.toUpperCase()}',
           'foto': agentesMensagens.first.urlImagem
         });
 
@@ -131,17 +133,17 @@ class MarvelApi {
       }
     });
 
-    // --- NOVO EASTER EGG: Transmissão do J.A.R.V.I.S. após 1m30s de sistema iniciado ---
     Timer(const Duration(minutes: 1, seconds: 30), () {
+      jarvisTriggered = true; // Aciona o gatilho do Pop-up para a interface visual
       chatHistory.insert(0, {
         'msg': 'PROTOCOLO URGENTE STARK: Conexão externa estabelecida. Transmitindo aviso prioritário: O DOOM ESTÁ PRÓXIMO.',
-        'isShield': false, // Exibe do lado esquerdo estilizado como canal externo
+        'isShield': false,
         'nome': 'J.A.R.V.I.S.',
-        'foto': 'https://robohash.org/jarvis.png?set=set1&bgset=bg1' // Avatar digital gerado dinamicamente para o J.A.R.V.I.S.
+        'foto': 'https://robohash.org/jarvis.png?set=set1&bgset=bg1'
       });
 
-      novasMensagens.value++; // Notifica o Badge no Dashboard
-      atualizadorDeChat.value++; // Atualiza instantaneamente a tela de mensagens
+      novasMensagens.value++;
+      atualizadorDeChat.value++;
     });
   }
 
