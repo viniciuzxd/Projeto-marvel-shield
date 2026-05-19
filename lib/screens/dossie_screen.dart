@@ -1,15 +1,103 @@
 import 'package:flutter/material.dart';
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../personagem.dart';
 
-class DossieScreen extends StatelessWidget {
+class DossieScreen extends StatefulWidget {
   final Personagem heroi;
 
   const DossieScreen({super.key, required this.heroi});
 
   @override
+  State<DossieScreen> createState() => _DossieScreenState();
+}
+
+class _DossieScreenState extends State<DossieScreen> {
+  bool _estaMonitorado = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.heroi.alinhamento == 'bad') {
+      _verificarStatusMonitoramento();
+    }
+  }
+
+  // Verifica na memória secreta se o alvo já está sob vigilância
+  Future<void> _verificarStatusMonitoramento() async {
+    final prefs = await SharedPreferences.getInstance();
+    final listaSalva = prefs.getStringList('alvos_shield') ?? [];
+
+    bool monitorado = false;
+    for (var item in listaSalva) {
+      final map = jsonDecode(item);
+      if (map['name'] == widget.heroi.nome) {
+        monitorado = true;
+        break;
+      }
+    }
+    setState(() => _estaMonitorado = monitorado);
+  }
+
+  // Alterna a inclusão/remoção do alvo na persistência local
+  Future<void> _alternarMonitoramento() async {
+    // --- Bloqueio do Easter Egg (Deadpool) ---
+    if (widget.heroi.nome == '?????????') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('> ERRO CRÍTICO: FALHA AO ACESSAR PROTOCOLO DE DESLIGAMENTO. ALVO IRRETIRÁVEL.'),
+          backgroundColor: Colors.red,
+          duration: Duration(seconds: 3),
+        ),
+      );
+      return; // Aborta a função aqui, impedindo a remoção
+    }
+    // -----------------------------------------
+
+    final prefs = await SharedPreferences.getInstance();
+    final listaSalva = prefs.getStringList('alvos_shield') ?? [];
+
+    if (_estaMonitorado) {
+      listaSalva.removeWhere((item) => jsonDecode(item)['name'] == widget.heroi.nome);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('> MONITORAMENTO DESATIVADO PARA: ${widget.heroi.nome.toUpperCase()}'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+    } else {
+      // Monta o mapa respeitando fielmente a árvore esperada pelo Personagem.fromJson
+      final heroiMap = {
+        'name': widget.heroi.nome,
+        'images': {'lg': widget.heroi.urlImagem},
+        'powerstats': widget.heroi.powerstats,
+        'biography': {
+          'fullName': widget.heroi.nomeReal,
+          'placeOfBirth': widget.heroi.localNascimento,
+          'firstAppearance': widget.heroi.primeiraAparicao,
+          'alignment': widget.heroi.alinhamento,
+        },
+        'work': {
+          'occupation': widget.heroi.ocupacao,
+        }
+      };
+      listaSalva.add(jsonEncode(heroiMap));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('> ALVO INCLUÍDO NA REDE DE RASTREAMENTO CRÍTICO.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
+
+    await prefs.setStringList('alvos_shield', listaSalva);
+    setState(() => _estaMonitorado = !_estaMonitorado);
+  }
+
+  @override
   Widget build(BuildContext context) {
     // Define a cor de destaque baseado se é herói ou vilão
-    final Color corDestaque = heroi.alinhamento == 'bad' ? Colors.redAccent : Colors.cyan;
+    final Color corDestaque = widget.heroi.alinhamento == 'bad' ? Colors.redAccent : Colors.cyan;
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -17,6 +105,16 @@ class DossieScreen extends StatelessWidget {
         title: const Text('DOSSIÊ CLASSIFICADO', style: TextStyle(letterSpacing: 2)),
         backgroundColor: Colors.black,
         iconTheme: IconThemeData(color: corDestaque),
+        actions: [
+          // Ícone de monitoramento rápido na AppBar apenas para alvos hostis
+          if (widget.heroi.alinhamento == 'bad')
+            IconButton(
+              icon: Icon(_estaMonitorado ? Icons.radar : Icons.radio_button_unchecked),
+              color: Colors.redAccent,
+              onPressed: _alternarMonitoramento,
+              tooltip: _estaMonitorado ? 'Desativar Monitoramento' : 'Monitorar Alvo',
+            ),
+        ],
       ),
       body: SingleChildScrollView(
         child: Column(
@@ -27,7 +125,7 @@ class DossieScreen extends StatelessWidget {
               alignment: Alignment.bottomLeft,
               children: [
                 Image.network(
-                  heroi.urlImagem,
+                  widget.heroi.urlImagem,
                   width: double.infinity,
                   height: 400,
                   fit: BoxFit.cover,
@@ -35,7 +133,7 @@ class DossieScreen extends StatelessWidget {
                 Container(
                   width: double.infinity,
                   height: 400,
-                  decoration: BoxDecoration(
+                  decoration: const BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.bottomCenter,
                       end: Alignment.topCenter,
@@ -49,7 +147,7 @@ class DossieScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        heroi.nome.toUpperCase(),
+                        widget.heroi.nome.toUpperCase(),
                         style: TextStyle(
                           fontSize: 32,
                           fontWeight: FontWeight.bold,
@@ -58,7 +156,7 @@ class DossieScreen extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        heroi.alinhamento == 'bad' ? 'ALVO HOSTIL (VILÃO)' : 'AGENTE ALIADO (HERÓI)',
+                        widget.heroi.alinhamento == 'bad' ? 'ALVO HOSTIL (VILÃO)' : 'AGENTE ALIADO (HERÓI)',
                         style: const TextStyle(color: Colors.white70, fontSize: 14, letterSpacing: 2),
                       ),
                     ],
@@ -72,13 +170,35 @@ class DossieScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Painel de Acionamento Tático para Monitoramento (Apenas Vilões)
+                  if (widget.heroi.alinhamento == 'bad') ...[
+                    _buildSectionTitle('SISTEMA DE MONITORAMENTO', corDestaque),
+                    const SizedBox(height: 10),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _estaMonitorado ? Colors.redAccent.withOpacity(0.15) : Colors.white10,
+                        foregroundColor: Colors.redAccent,
+                        side: BorderSide(color: Colors.redAccent.withOpacity(0.4)),
+                        minimumSize: const Size(double.infinity, 48),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                      ),
+                      onPressed: _alternarMonitoramento,
+                      icon: Icon(_estaMonitorado ? Icons.gavel : Icons.radar),
+                      label: Text(
+                        _estaMonitorado ? 'INTERROMPER RASTREAMENTO' : 'MONITORAR INFRAESTRUTURA DO ALVO',
+                        style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1),
+                      ),
+                    ),
+                    const SizedBox(height: 30),
+                  ],
+
                   _buildSectionTitle('ANÁLISE DE COMBATE (POWERSTATS)', corDestaque),
                   const SizedBox(height: 10),
-                  ...heroi.powerstats.entries.map((e) => _buildStatBar(e.key, e.value.toString(), corDestaque)),
+                  ...widget.heroi.powerstats.entries.map((e) => _buildStatBar(e.key, e.value.toString(), corDestaque)),
 
                   const SizedBox(height: 30),
 
-                  // NOVO: SESSÃO DE LORE / HISTÓRICO
+                  // SESSÃO DE LORE / HISTÓRICO
                   _buildSectionTitle('ARQUIVO CONFIDENCIAL / LORE', corDestaque),
                   const SizedBox(height: 10),
                   Container(
@@ -92,13 +212,13 @@ class DossieScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildLoreLine('IDENTIDADE REAL:', heroi.nomeReal),
+                        _buildLoreLine('IDENTIDADE REAL:', widget.heroi.nomeReal),
                         const SizedBox(height: 8),
-                        _buildLoreLine('LOCAL DE ORIGEM:', heroi.localNascimento),
+                        _buildLoreLine('LOCAL DE ORIGEM:', widget.heroi.localNascimento),
                         const SizedBox(height: 8),
-                        _buildLoreLine('PRIMEIRO REGISTRO:', heroi.primeiraAparicao),
+                        _buildLoreLine('PRIMEIRO REGISTRO:', widget.heroi.primeiraAparicao),
                         const SizedBox(height: 8),
-                        _buildLoreLine('OCUPAÇÃO CONHECIDA:', heroi.ocupacao),
+                        _buildLoreLine('OCUPAÇÃO CONHECIDA:', widget.heroi.ocupacao),
                         const SizedBox(height: 15),
                         const Text(
                           'SÍNTESE:',
@@ -106,7 +226,7 @@ class DossieScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${heroi.nomeReal}, originário(a) de ${heroi.localNascimento}, teve seu primeiro registro de atividade em "${heroi.primeiraAparicao}". Atualmente, os registros da S.H.I.E.L.D. listam sua ocupação como: ${heroi.ocupacao.toLowerCase()}. Nível de ameaça sob monitoramento constante.',
+                          '${widget.heroi.nomeReal}, originário(a) de ${widget.heroi.localNascimento}, teve seu primeiro registro de atividade em "${widget.heroi.primeiraAparicao}". Atualmente, os registros da S.H.I.E.L.D. listam sua ocupação como: ${widget.heroi.ocupacao.toLowerCase()}. Nível de ameaça sob monitoramento constante.',
                           style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.5),
                         ),
                       ],
@@ -128,10 +248,7 @@ class DossieScreen extends StatelessWidget {
       children: [
         Icon(Icons.memory, color: cor, size: 18),
         const SizedBox(width: 8),
-        Text(
-          titulo,
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: cor, letterSpacing: 1),
-        ),
+        Text(titulo, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: cor, letterSpacing: 1)),
       ],
     );
   }
@@ -149,7 +266,7 @@ class DossieScreen extends StatelessWidget {
     );
   }
 
-  // Barras de progresso das estastísticas
+  // Barras de progresso das estatísticas
   Widget _buildStatBar(String label, String value, Color cor) {
     int valorInt = int.tryParse(value) ?? 0;
     return Padding(

@@ -11,7 +11,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _credencialController = TextEditingController();
 
   void _autenticarAgente() {
-    if (_credencialController.text.isNotEmpty) {
+    if (_credencialController.text == '2704') {
       // Feedback visual rápido no terminal inferior antes de mudar de tela
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -26,7 +26,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('> ERRO DE AUTENTICAÇÃO: INSIRA O CÓDIGO DO AGENTE.'),
+          content: Text('> ERRO DE AUTENTICAÇÃO: CREDENCIAL INVÁLIDA.'),
           backgroundColor: Colors.redAccent,
           duration: Duration(seconds: 2),
         ),

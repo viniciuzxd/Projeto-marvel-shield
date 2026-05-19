@@ -83,7 +83,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: const [
-                  Text('AGENTE: RESTRITO', style: TextStyle(fontWeight: FontWeight.bold)),
+                  Text('AGENTE: ZORASTA', style: TextStyle(fontWeight: FontWeight.bold)),
                   Text('NÍVEL DE ACESSO: 07', style: TextStyle(fontSize: 12, color: Color(0xFF00E5FF))),
                 ],
               ),
@@ -156,7 +156,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
             crossAxisSpacing: 15,
             childAspectRatio: 1.2,
             children: [
-              _buildModuleCard('DIRETÓRIO HERÓIS', Icons.people_alt, Colors.blue, () => Navigator.pushNamed(context, '/diretorio'), 0),
+              _buildModuleCard('ARQUIVOS', Icons.people_alt, Colors.blue, () => Navigator.pushNamed(context, '/diretorio'), 0),
               _buildModuleCard('MONITORAMENTO', Icons.gps_fixed, Colors.red, () => Navigator.pushNamed(context, '/monitoramento'), 0),
               _buildModuleCard('MAPA DE AMEAÇAS', Icons.map, Colors.orange, () => Navigator.pushNamed(context, '/mapa'), 0),
 
