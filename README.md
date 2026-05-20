@@ -45,6 +45,18 @@ Toda a lógica foi lida, compreendida e direcionada por mim, garantindo que o ap
 * **SharedPreferences:** Pacote utilizado para a persistência de dados locais (Monitoramento de Alvos).
 * **ValueNotifier & AnimationController:** Gerenciamento de estado reativo e animações contínuas (como o radar e atualizações do chat) sem necessidade de pacotes externos como Provider ou GetX.
 
+## 🔀 Controle de Versão e Branches Experimentais
+
+Para manter a integridade da versão principal submetida para avaliação, as implementações mais avançadas e experimentais de UI foram isoladas em branches específicas.
+
+* **`main`**: Branch principal e estável. Contém todos os requisitos do projeto rodando de forma fluida e à prova de falhas. (Versão recomendada para avaliação).
+* **`feature/analise-hexagonal`**: Branch de experimentação de interface. Nela, as barras de status tradicionais do Dossiê foram substituídas por um **Gráfico de Radar Hexagonal (Spider Chart)**.
+    * *Nota Técnica:* Este gráfico foi construído integralmente do zero utilizando a classe `CustomPainter` nativa do Flutter, desenhando a grade e preenchendo as áreas de poder através de cálculos matemáticos (seno e cosseno), sem a dependência de pacotes externos pesados de renderização de gráficos.
+
+> **Como acessar a branch experimental:**
+> No terminal, dentro do diretório do projeto, execute o comando:
+> `git checkout feature/analise-hexagonal`
+
 ## 📱 Como Executar
 
 1. Certifique-se de ter o Flutter instalado em sua máquina.

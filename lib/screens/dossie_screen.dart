@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../personagem.dart';
+import '../widgets/radar_chart.dart';
 
 class DossieScreen extends StatefulWidget {
   final Personagem heroi;
@@ -192,9 +193,31 @@ class _DossieScreenState extends State<DossieScreen> {
                     const SizedBox(height: 30),
                   ],
 
-                  _buildSectionTitle('ANÁLISE DE COMBATE (POWERSTATS)', corDestaque),
-                  const SizedBox(height: 10),
-                  ...widget.heroi.powerstats.entries.map((e) => _buildStatBar(e.key, e.value.toString(), corDestaque)),
+                  _buildSectionTitle('ANÁLISE DE COMBATE HEXAGONAL', corDestaque),
+                  const SizedBox(height: 30),
+
+                  // NOVO: Gráfico de Radar Centralizado
+                  Center(
+                    child: RadarChartHUD(
+                      stats: widget.heroi.powerstats,
+                      color: corDestaque,
+                    ),
+                  ),
+
+                  const SizedBox(height: 40),
+
+                  // Mantemos os valores numéricos embaixo em uma Row tática, mas sem as barras
+                  Wrap(
+                    spacing: 20,
+                    runSpacing: 10,
+                    alignment: WrapAlignment.center,
+                    children: widget.heroi.powerstats.entries.map((e) => Column(
+                      children: [
+                        Text(e.key.substring(0,3).toUpperCase(), style: const TextStyle(color: Colors.white38, fontSize: 9)),
+                        Text(e.value.toString(), style: TextStyle(color: corDestaque, fontWeight: FontWeight.bold, fontSize: 14)),
+                      ],
+                    )).toList(),
+                  ),
 
                   const SizedBox(height: 30),
 

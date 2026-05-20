@@ -20,7 +20,6 @@ class Personagem {
   });
 
   factory Personagem.fromJson(Map<String, dynamic> json) {
-    // ... (código original do fromJson permanece igual)
     return Personagem(
       nome: json['name'] ?? 'DESCONHECIDO',
       urlImagem: json['images']['lg'] ?? '',
